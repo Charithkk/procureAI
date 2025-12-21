@@ -3,7 +3,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.database import engine, Base
-from app.routes import tenders, chat
+from app.routes import tenders, chat, bids
 from app.services.scheduler import get_scheduler
 import logging
 
@@ -39,6 +39,7 @@ app.add_middleware(
 # Include routers
 app.include_router(tenders.router)
 app.include_router(chat.router)
+app.include_router(bids.router)
 
 
 @app.on_event("startup")

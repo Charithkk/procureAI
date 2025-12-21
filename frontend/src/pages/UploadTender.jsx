@@ -8,6 +8,7 @@ export default function UploadTender() {
     const [tenderName, setTenderName] = useState('');
     const [uploading, setUploading] = useState(false);
     const [dragActive, setDragActive] = useState(false);
+    const [notification, setNotification] = useState({ show: false, message: '', type: '' });
 
     const handleDrag = (e) => {
         e.preventDefault();
@@ -29,7 +30,8 @@ export default function UploadTender() {
             if (droppedFile.type === 'application/pdf') {
                 setFile(droppedFile);
             } else {
-                alert('Please upload a PDF file');
+                setNotification({ show: true, message: 'Please upload a PDF file', type: 'error' });
+                setTimeout(() => setNotification({ show: false, message: '', type: '' }), 3000);
             }
         }
     };
@@ -42,24 +44,26 @@ export default function UploadTender() {
 
     const handleUpload = async () => {
         if (!file) {
-            alert('Please select a file');
+            setNotification({ show: true, message: 'Please select a file', type: 'error' });
+            setTimeout(() => setNotification({ show: false, message: '', type: '' }), 3000);
             return;
         }
 
         setUploading(true);
         try {
             const response = await ingestionAPI.ingestTender(file, tenderName || null);
-            alert('Tender uploaded and processed successfully!');
-
-            // Navigate to tender detail
-            if (response.data.tender_id) {
-                navigate(`/tenders/${response.data.tender_id}`);
-            } else {
-                navigate('/tenders');
-            }
+            setNotification({ show: true, message: 'Tender uploaded and processed successfully!', type: 'success' });
+            setTimeout(() => {
+                if (response.data.tender_id) {
+                    navigate(`/tenders/${response.data.tender_id}`);
+                } else {
+                    navigate('/tenders');
+                }
+            }, 1000);
         } catch (error) {
             console.error('Error uploading tender:', error);
-            alert('Error uploading tender. See console for details.');
+            setNotification({ show: true, message: 'Error uploading tender. See console for details.', type: 'error' });
+            setTimeout(() => setNotification({ show: false, message: '', type: '' }), 5000);
         } finally {
             setUploading(false);
         }
@@ -67,6 +71,25 @@ export default function UploadTender() {
 
     return (
         <div className="max-w-3xl mx-auto space-y-6">
+            {/* Notification Toast */}
+            {notification.show && (
+                <div className={`fixed top-4 right-4 z-50 max-w-md rounded-xl shadow-lg p-4 border-2 ${
+                    notification.type === 'success' 
+                        ? 'bg-[#E8EDE0] border-[#7A8C5D] text-[#4D5E31]' 
+                        : 'bg-red-50 border-red-400 text-red-800'
+                }`}>
+                    <div className="flex items-center space-x-3">
+                        <i className={`bx ${notification.type === 'success' ? 'bx-check-circle' : 'bx-error-circle'} text-2xl`}></i>
+                        <p className="font-semibold">{notification.message}</p>
+                        <button 
+                            onClick={() => setNotification({ show: false, message: '', type: '' })}
+                            className="ml-auto"
+                        >
+                            <i className='bx bx-x text-xl'></i>
+                        </button>
+                    </div>
+                </div>
+            )}
             {/* Header */}
             <div className="text-center">
                 <h1 className="text-3xl font-bold text-gray-900 mb-2">Upload New Tender</h1>

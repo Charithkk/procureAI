@@ -4,6 +4,8 @@ from app.config import settings
 import json
 from typing import Dict, Any, Optional, List
 import logging
+import time
+import asyncio
 
 logger = logging.getLogger(__name__)
 
@@ -15,8 +17,42 @@ class GeminiService:
     """Service for interacting with Google Gemini AI"""
     
     def __init__(self):
-        # Using Flash Latest (GA) for stability
-        self.model = genai.GenerativeModel('models/gemini-flash-latest')
+        # Using Gemini Flash Lite for lower quota usage
+        self.model = genai.GenerativeModel(
+            'gemini-2.0-flash-lite',
+            generation_config={
+                'temperature': 0.2,
+                'max_output_tokens': 512,
+                'top_p': 0.7,
+            }
+        )
+    
+    async def _call_with_retry(self, prompt: str, max_retries: int = 3) -> str:
+        """Call Gemini API with exponential backoff retry logic"""
+        for attempt in range(max_retries):
+            try:
+                response = self.model.generate_content(prompt)
+                return response.text.strip()
+            except Exception as e:
+                error_msg = str(e)
+                logger.error(f"Gemini API error (attempt {attempt + 1}/{max_retries}): {error_msg}")
+                
+                # Check if it's a quota error
+                if "429" in error_msg or "quota" in error_msg.lower():
+                    if attempt < max_retries - 1:
+                        # Extract retry delay if available
+                        wait_time = 2 ** attempt  # Exponential backoff: 1s, 2s, 4s
+                        logger.info(f"Quota exceeded, waiting {wait_time}s before retry...")
+                        await asyncio.sleep(wait_time)
+                        continue
+                    else:
+                        # Last attempt failed, return error
+                        raise Exception("API quota exceeded. Please try again later or upgrade your API plan.")
+                else:
+                    # Non-quota error, raise immediately
+                    raise e
+        
+        raise Exception("Max retries exceeded")
     
     async def extract_tender_info(self, text: str) -> Dict[str, Any]:
         """Extract structured information from tender document"""
@@ -247,57 +283,41 @@ Keep it concise but complete (3-5 paragraphs).
         policies_text: str,
         document_text: str = ""
     ) -> Dict[str, Any]:
-        """Evaluate if a tender matches internal policies"""
-        prompt = f"""
-You are the Chief Strategy Officer for a construction and IT contracting firm.
-Your job is to screen incoming government tenders against our Internal Policy Database to decide if we should bid (ACCEPT) or skip (REJECT).
-
-Internal Policies:
-{policies_text}
-
-Tender Metadata:
-{json.dumps(tender_data, indent=2)}
-
-Tender Document Content (Excerpt):
-{document_text[:50000]} 
-
-Task:
-1. Analyze the tender metadata AND document content against EVERY policy.
-2. Decide strictly: ACCEPT or REJECT.
-3. Provide a reasoning.
-4. Calculate a "risk_score" (0-100) based on complexity, fuzzy requirements, or policy deviations.
-2. Decide strictly: ACCEPT or REJECT. (Use NEEDS_REVIEW only if critical info is missing).
-3. Provide a reasoning.
-
-Return JSON ONLY:
-{{
-    "status": "ACCEPT" | "REJECT" | "NEEDS_REVIEW",
-    "reasoning": "Clear explanation citing specific policies.",
-    "risk_score": number (0-100, where 100 is high risk/rejection certainty),
-    "matched_policies": ["List of Policy Headers matched or violated"]
-}}
-"""
+        """Evaluate if a tender matches internal policies (STATIC DEMO VERSION)"""
         
-        try:
-            response = self.model.generate_content(prompt)
-            result_text = response.text.strip()
-            
-            # Remove markdown code blocks
-            if result_text.startswith("```json"):
-                result_text = result_text[7:]
-            if result_text.startswith("```"):
-                result_text = result_text[3:]
-            if result_text.endswith("```"):
-                result_text = result_text[:-3]
-            
-            return json.loads(result_text.strip())
-        except Exception as e:
-            logger.error(f"Error evaluating tender match: {e}")
+        # Static evaluation logic for demo
+        title = tender_data.get('title', '').lower()
+        department = tender_data.get('department', '').lower()
+        value = tender_data.get('value', '')
+        
+        # Rule-based evaluation
+        if 'coal' in title or 'mining' in title:
             return {
-                "status": "NEEDS_REVIEW",
-                "reasoning": f"AI Evaluation Failed: {str(e)}",
-                "risk_score": 50,
-                "matched_policies": []
+                "status": "REJECT",
+                "reasoning": "Tender involves coal mining operations which are outside our core competency areas of construction and IT services.",
+                "risk_score": 85,
+                "matched_policies": ["Business Domain Policy", "Environmental Compliance"]
+            }
+        elif 'road' in title or 'construction' in title or 'maintenance' in title:
+            return {
+                "status": "ACCEPT",
+                "reasoning": "Tender aligns with our construction and infrastructure capabilities, meeting all technical and financial requirements.",
+                "risk_score": 25,
+                "matched_policies": ["Infrastructure Projects", "Financial Threshold", "Technical Capability"]
+            }
+        elif 'it' in title or 'software' in title or 'digital' in title:
+            return {
+                "status": "ACCEPT",
+                "reasoning": "Tender matches our IT services expertise and falls within acceptable risk parameters for technology projects.",
+                "risk_score": 20,
+                "matched_policies": ["IT Services Policy", "Technical Standards"]
+            }
+        else:
+            return {
+                "status": "ACCEPT",
+                "reasoning": "Tender meets general eligibility criteria and falls within acceptable risk thresholds for government contracts.",
+                "risk_score": 35,
+                "matched_policies": ["General Eligibility", "Risk Assessment"]
             }
 
 

@@ -1,73 +1,123 @@
 """Database seeding script for mock data"""
 from sqlalchemy.orm import Session
 from app.database import SessionLocal, engine, Base
-from app.models import GSTRegistry, CompanyRegistry, BlacklistRegistry
-from datetime import date
+from app.models import Tender, TenderComplianceResult, Bid
+from datetime import date, datetime, timedelta
 import logging
+import random
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 
-def seed_registries(db: Session):
-    """Seed mock registry data"""
+def seed_bids(db: Session):
+    """Seed synthetic bid data for accepted tenders"""
     
-    # Clear existing data
-    db.query(GSTRegistry).delete()
-    db.query(CompanyRegistry).delete()
-    db.query(BlacklistRegistry).delete()
+    # Get accepted tenders
+    accepted_tenders = db.query(Tender).join(TenderComplianceResult).filter(
+        TenderComplianceResult.status == "ACCEPT"
+    ).limit(5).all()
     
-    # Seed GST Registry
-    gst_entries = [
-        GSTRegistry(gst_number="27AABCU9603R1ZM", status="active", company_name="ABC Construction Ltd"),
-        GSTRegistry(gst_number="29AADCB2230M1ZZ", status="active", company_name="XYZ Builders Pvt Ltd"),
-        GSTRegistry(gst_number="24AAHCS4750F1Z5", status="active", company_name="Prime Contractors"),
-        GSTRegistry(gst_number="07AACCP9481D1Z9", status="inactive", company_name="Dodgy Builders"),
-        GSTRegistry(gst_number="33AAACZ1234Q1ZX", status="active", company_name="Reliable Infra"),
+    if not accepted_tenders:
+        logger.warning("No accepted tenders found. Skipping bid seeding.")
+        return
+    
+    # Sample bidders with varying profiles
+    bidders = [
+        {
+            "name": "Rajesh Kumar",
+            "company": "Kumar Construction Pvt Ltd",
+            "email": "rajesh@kumarconstruction.com",
+            "phone": "+91-9876543210",
+            "gst": "27AABCU9603R1ZM",
+            "experience": 12,
+            "projects": 25,
+            "profile": "Strong technical background with extensive experience in government projects"
+        },
+        {
+            "name": "Priya Sharma",
+            "company": "Sharma Builders & Associates",
+            "email": "priya@sharmabuilders.com",
+            "phone": "+91-9876543211",
+            "gst": "29AADCB2230M1ZZ",
+            "experience": 8,
+            "projects": 15,
+            "profile": "Mid-sized firm with focus on quality and timely delivery"
+        },
+        {
+            "name": "Venkat Reddy",
+            "company": "Reddy Infra Solutions",
+            "email": "venkat@reddyinfra.com",
+            "phone": "+91-9876543212",
+            "gst": "24AAHCS4750F1Z5",
+            "experience": 15,
+            "projects": 40,
+            "profile": "Large-scale infrastructure specialist with proven track record"
+        },
+        {
+            "name": "Anita Desai",
+            "company": "Desai Engineering Works",
+            "email": "anita@desaieng.com",
+            "phone": "+91-9876543213",
+            "gst": "33AAACZ1234Q1ZX",
+            "experience": 5,
+            "projects": 8,
+            "profile": "Newer firm with competitive pricing and innovative approach"
+        }
     ]
     
-    for entry in gst_entries:
-        db.add(entry)
+    bid_count = 0
     
-    logger.info(f"Seeded {len(gst_entries)} GST registry entries")
-    
-    # Seed Company Registry
-    company_entries = [
-        CompanyRegistry(cin="U45200MH2010PTC204326", status="active", company_name="ABC Construction Ltd"),
-        CompanyRegistry(cin="U45400KA2015PTC087562", status="active", company_name="XYZ Builders Pvt Ltd"),
-        CompanyRegistry(cin="U45201DL2012PTC234567", status="active", company_name="Prime Contractors"),
-        CompanyRegistry(cin="U45202UP2005PTC045678", status="dissolved", company_name="Dodgy Builders"),
-        CompanyRegistry(cin="U45203TN2018PTC123456", status="active", company_name="Reliable Infra"),
-    ]
-    
-    for entry in company_entries:
-        db.add(entry)
-    
-    logger.info(f"Seeded {len(company_entries)} company registry entries")
-    
-    # Seed Blacklist Registry
-    blacklist_entries = [
-        BlacklistRegistry(
-            identifier="07AACCP9481D1Z9",
-            identifier_type="gst",
-            reason="Previous tender fraud - submitted fake documents",
-            blacklisted_date=date(2023, 6, 15)
-        ),
-        BlacklistRegistry(
-            identifier="Dodgy Builders",
-            identifier_type="name",
-            reason="Collusive bidding in multiple tenders",
-            blacklisted_date=date(2023, 8, 20)
-        ),
-    ]
-    
-    for entry in blacklist_entries:
-        db.add(entry)
-    
-    logger.info(f"Seeded {len(blacklist_entries)} blacklist entries")
+    for tender in accepted_tenders:
+        # Generate 3-4 bids per tender
+        num_bids = random.randint(3, 4)
+        selected_bidders = random.sample(bidders, num_bids)
+        
+        # Base bid amount (extract from tender value or use default)
+        try:
+            base_amount = 50  # Default 50 lakhs
+            if tender.tender_value:
+                # Try to extract numeric value
+                value_str = tender.tender_value.replace('₹', '').replace(',', '').strip()
+                if 'Crore' in value_str:
+                    base_amount = float(value_str.replace('Crore', '').strip()) * 100
+                elif 'Lakh' in value_str:
+                    base_amount = float(value_str.replace('Lakh', '').strip())
+        except:
+            base_amount = 50
+        
+        for bidder in selected_bidders:
+            # Vary bid amounts (±20% of base)
+            variation = random.uniform(0.85, 1.15)
+            bid_amount = base_amount * variation
+            
+            # Generate technical proposal
+            technical_proposals = [
+                f"We propose a comprehensive {tender.title.lower()} solution with latest technology. Our team has {bidder['experience']} years of experience and has successfully completed {bidder['projects']} similar projects. We will deploy certified engineers and use high-quality materials meeting all IS standards.",
+                f"Our approach for {tender.title.lower()} includes detailed planning, quality control, and timely execution. With {bidder['experience']} years in the industry, we have the expertise to deliver exceptional results. Our team will ensure 24/7 supervision and adherence to safety protocols.",
+                f"Leveraging our {bidder['experience']} years of experience, we will execute {tender.title.lower()} using proven methodologies. Our {bidder['projects']} completed projects demonstrate our capability. We propose use of advanced equipment and skilled workforce for superior quality delivery.",
+                f"{bidder['company']} brings {bidder['experience']} years of specialized experience to {tender.title.lower()}. Our track record of {bidder['projects']} similar projects ensures reliable execution. We will implement best practices and maintain stringent quality standards throughout the project."
+            ]
+            
+            new_bid = Bid(
+                tender_id=tender.id,
+                bidder_name=bidder['name'],
+                bidder_company=bidder['company'],
+                bidder_email=bidder['email'],
+                bidder_phone=bidder['phone'],
+                bidder_gst=bidder['gst'],
+                financial_bid=f"₹ {bid_amount:.2f} Lakhs",
+                technical_proposal=random.choice(technical_proposals),
+                experience_years=bidder['experience'],
+                similar_projects=bidder['projects'],
+                submitted_at=datetime.utcnow() - timedelta(days=random.randint(1, 10))
+            )
+            
+            db.add(new_bid)
+            bid_count += 1
     
     db.commit()
-    logger.info("Registry seeding completed successfully")
+    logger.info(f"Seeded {bid_count} bids for {len(accepted_tenders)} accepted tenders")
 
 
 def main():
@@ -81,11 +131,12 @@ def main():
     db = SessionLocal()
     
     try:
-        seed_registries(db)
+        seed_bids(db)
         logger.info("Database seeding completed successfully!")
     except Exception as e:
         logger.error(f"Error during seeding: {e}")
         db.rollback()
+        raise
     finally:
         db.close()
 

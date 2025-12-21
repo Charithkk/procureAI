@@ -80,5 +80,46 @@ class TenderComplianceResult(Base):
     # Relationship
     tender = relationship("Tender", back_populates="compliance_result")
 
-# Update Tender class to include relationship
+
+class Bid(Base):
+    """Bid submitted for a tender"""
+    __tablename__ = "bids"
+    
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    tender_id = Column(String(36), ForeignKey('tenders.id', ondelete='CASCADE'), nullable=False)
+    
+    # Bidder Information
+    bidder_name = Column(String(500), nullable=False)
+    bidder_company = Column(String(500), nullable=False)
+    bidder_email = Column(String(255))
+    bidder_phone = Column(String(50))
+    bidder_gst = Column(String(50))
+    
+    # Bid Details
+    financial_bid = Column(String(100))  # Quoted amount
+    technical_proposal = Column(Text)  # Summary of technical proposal
+    experience_years = Column(Integer, default=0)
+    similar_projects = Column(Integer, default=0)
+    
+    # Scoring (populated after evaluation)
+    financial_score = Column(Integer, default=0)  # 0-100
+    technical_score = Column(Integer, default=0)  # 0-100
+    overall_score = Column(Integer, default=0)  # 0-100
+    rank = Column(Integer)  # Rank among all bids for this tender
+    
+    # Evaluation Details
+    is_evaluated = Column(String(10), default='NO')  # YES/NO
+    scoring_details = Column(Text)  # JSON with detailed scoring breakdown
+    recommendation = Column(Text)  # AI recommendation
+    
+    # Metadata
+    submitted_at = Column(DateTime, default=datetime.utcnow)
+    evaluated_at = Column(DateTime)
+    
+    # Relationship
+    tender = relationship("Tender", back_populates="bids")
+
+
+# Update Tender class to include relationships
 Tender.compliance_result = relationship("TenderComplianceResult", uselist=False, back_populates="tender", cascade="all, delete-orphan")
+Tender.bids = relationship("Bid", back_populates="tender", cascade="all, delete-orphan")

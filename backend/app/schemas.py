@@ -162,3 +162,72 @@ class IngestionResponse(BaseModel):
     tender_id: Optional[UUID] = None
     bidder_id: Optional[UUID] = None
     extracted_data: Optional[Dict[str, Any]] = None
+
+
+# Bid Schemas
+
+class BidCreate(BaseModel):
+    """Schema for creating a bid"""
+    tender_id: str
+    bidder_name: str = Field(..., min_length=1, max_length=500)
+    bidder_company: str = Field(..., min_length=1, max_length=500)
+    bidder_email: Optional[str] = None
+    bidder_phone: Optional[str] = None
+    bidder_gst: Optional[str] = None
+    financial_bid: str
+    technical_proposal: str
+    experience_years: int = 0
+    similar_projects: int = 0
+
+
+class BidResponse(BaseModel):
+    """Schema for bid response"""
+    id: str
+    tender_id: str
+    bidder_name: str
+    bidder_company: str
+    bidder_email: Optional[str]
+    bidder_phone: Optional[str]
+    bidder_gst: Optional[str]
+    financial_bid: str
+    technical_proposal: str
+    experience_years: int
+    similar_projects: int
+    financial_score: Optional[int] = None
+    technical_score: Optional[int] = None
+    overall_score: Optional[int] = None
+    rank: Optional[int] = None
+    is_evaluated: str
+    scoring_details: Optional[str] = None
+    recommendation: Optional[str] = None
+    submitted_at: datetime
+    evaluated_at: Optional[datetime] = None
+    
+    class Config:
+        from_attributes = True
+
+
+class BidScoringResult(BaseModel):
+    """Schema for bid scoring results"""
+    bid_id: str
+    bidder_name: str
+    bidder_company: str
+    financial_bid: str
+    financial_score: int
+    technical_score: int
+    overall_score: int
+    rank: int
+    recommendation: str
+    scoring_details: Dict[str, Any]
+
+
+class TenderBidsResponse(BaseModel):
+    """Schema for all bids of a tender with evaluation details"""
+    tender_id: str
+    tender_title: str
+    total_bids: int
+    evaluated_bids: int
+    bids: List[BidResponse]
+    recommended_bid: Optional[BidResponse]
+    scoring_methodology: Optional[Dict[str, Any]] = None  # Dynamic weights and requirements
+    award_justification: Optional[str] = None  # Detailed winner justification

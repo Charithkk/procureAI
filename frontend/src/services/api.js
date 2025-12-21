@@ -32,6 +32,13 @@ export const tenderAPI = {
     // Compliance
     getCompliance: (id) => api.get(`/api/tenders/${id}/compliance`),
     evaluateTender: (id) => api.post(`/api/tenders/${id}/evaluate`),
+
+    // Bids
+    getTenderBids: (tenderId) => api.get(`/api/bids/tender/${tenderId}`),
+    evaluateBids: (tenderId) => api.post(`/api/bids/evaluate/${tenderId}`),
+    resetBidEvaluations: (tenderId) => api.post(`/api/bids/reset/${tenderId}`),
+    createBid: (bidData) => api.post('/api/bids', bidData),
+    shareEvaluationEmail: (tenderId) => api.post(`/api/bids/share-evaluation/${tenderId}`),
 };
 
 // Chat API

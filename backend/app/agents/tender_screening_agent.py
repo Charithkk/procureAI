@@ -10,6 +10,7 @@ from datetime import datetime
 from app.models import Tender, TenderComplianceResult
 from app.services.gemini_service import gemini_service
 from app.services.pdf_service import pdf_processor
+from app.services.email_service import EmailNotificationService
 import requests
 import tempfile
 import time
@@ -81,44 +82,66 @@ class TenderScreeningAgent:
         # Save Result to DB
         self._save_result(tender.id, result)
         
+        # Send email notification if tender is rejected
+        if result.get('status') == 'REJECT':
+            try:
+                matched_policies = result.get('matched_policies', [])
+                if isinstance(matched_policies, str):
+                    try:
+                        matched_policies = json.loads(matched_policies)
+                    except:
+                        matched_policies = []
+                
+                email_result = EmailNotificationService.send_rejection_notification(
+                    tender_id=tender.tender_id,
+                    tender_title=tender.title,
+                    reasoning=result.get('reasoning', 'No reasoning provided'),
+                    risk_score=result.get('risk_score', 0),
+                    matched_policies=matched_policies,
+                    recipient_email="pamedipagaraphel@gmail.com"
+                )
+                logger.info(f"Email notification sent for rejected tender {tender.tender_id}: {email_result}")
+            except Exception as e:
+                logger.error(f"Failed to send email notification: {e}")
+        
         return result
     
     def _extract_document_content(self, tender: Tender) -> str:
-        """Download and extract text from tender documents"""
+        """Download and extract text from tender documents (quick extraction)"""
         if not tender.documents:
             return "No documents attached."
             
         full_text = ""
-        for doc in tender.documents:
+        # Process only first document for speed
+        for doc in tender.documents[:1]:
             if not doc.document_url or not doc.document_url.lower().endswith('.pdf'):
                 continue
                 
-            logger.info(f"Processing document: {doc.document_name}")
+            logger.info(f"Quick processing document: {doc.document_name}")
             try:
                 # Create temp file
                 with tempfile.NamedTemporaryFile(suffix='.pdf', delete=False) as tmp_file:
                     tmp_path = tmp_file.name
                     
-                # Download
-                response = requests.get(doc.document_url, verify=False, timeout=30)
+                # Download with shorter timeout
+                response = requests.get(doc.document_url, verify=False, timeout=5)
                 if response.status_code == 200:
                     with open(tmp_path, 'wb') as f:
                         f.write(response.content)
                     
-                    # Extract text
+                    # Extract text (limited)
                     text = pdf_processor.extract_text(tmp_path)
-                    full_text += f"\n--- Document: {doc.document_name} ---\n{text[:10000]}\n"
+                    full_text += f"{text[:5000]}"
                     
                 # Cleanup
                 if os.path.exists(tmp_path):
                     os.unlink(tmp_path)
                     
-                # Limit total text
-                if len(full_text) > 40000:
-                    break
+                break  # Only process first doc
                     
             except Exception as e:
                 logger.error(f"Failed to process doc {doc.document_url}: {e}")
+                break
                 
         return full_text if full_text else "No extractable text found in documents."
         

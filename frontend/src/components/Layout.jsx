@@ -1,11 +1,97 @@
 import { Link, useLocation } from 'react-router-dom';
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import ChatbotWidget from './ChatbotWidget';
 import 'boxicons/css/boxicons.min.css';
 
 export default function Layout({ children }) {
     const location = useLocation();
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+    const [showNotifications, setShowNotifications] = useState(false);
+    const [notifications, setNotifications] = useState([]);
+    const [unreadCount, setUnreadCount] = useState(0);
+    const notificationRef = useRef(null);
+
+    // Load notifications from localStorage on mount
+    useEffect(() => {
+        const stored = localStorage.getItem('procureai_notifications');
+        if (stored) {
+            const parsed = JSON.parse(stored);
+            setNotifications(parsed);
+            setUnreadCount(parsed.filter(n => !n.read).length);
+        }
+
+        // Listen for new notification events
+        const handleNewNotification = (e) => {
+            const newNotif = e.detail;
+            setNotifications(prev => {
+                const updated = [newNotif, ...prev].slice(0, 50); // Keep last 50
+                localStorage.setItem('procureai_notifications', JSON.stringify(updated));
+                return updated;
+            });
+            setUnreadCount(prev => prev + 1);
+        };
+
+        window.addEventListener('newNotification', handleNewNotification);
+        return () => window.removeEventListener('newNotification', handleNewNotification);
+    }, []);
+
+    // Close dropdown when clicking outside
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (notificationRef.current && !notificationRef.current.contains(event.target)) {
+                setShowNotifications(false);
+            }
+        };
+
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
+
+    const markAsRead = (id) => {
+        setNotifications(prev => {
+            const updated = prev.map(n => n.id === id ? { ...n, read: true } : n);
+            localStorage.setItem('procureai_notifications', JSON.stringify(updated));
+            return updated;
+        });
+        setUnreadCount(prev => Math.max(0, prev - 1));
+    };
+
+    const markAllAsRead = () => {
+        setNotifications(prev => {
+            const updated = prev.map(n => ({ ...n, read: true }));
+            localStorage.setItem('procureai_notifications', JSON.stringify(updated));
+            return updated;
+        });
+        setUnreadCount(0);
+    };
+
+    const clearAll = () => {
+        setNotifications([]);
+        setUnreadCount(0);
+        localStorage.setItem('procureai_notifications', JSON.stringify([]));
+    };
+
+    const getNotificationIcon = (type) => {
+        switch(type) {
+            case 'ACCEPT': return { icon: 'bx-check-circle', color: 'text-green-600' };
+            case 'REJECT': return { icon: 'bx-x-circle', color: 'text-red-600' };
+            case 'NEEDS_REVIEW': return { icon: 'bx-error-circle', color: 'text-yellow-600' };
+            case 'scrape': return { icon: 'bx-refresh', color: 'text-blue-600' };
+            case 'bid': return { icon: 'bx-file', color: 'text-purple-600' };
+            default: return { icon: 'bx-bell', color: 'text-gray-600' };
+        }
+    };
+
+    const getTimeAgo = (timestamp) => {
+        const seconds = Math.floor((Date.now() - timestamp) / 1000);
+        if (seconds < 60) return 'Just now';
+        const minutes = Math.floor(seconds / 60);
+        if (minutes < 60) return `${minutes}m ago`;
+        const hours = Math.floor(minutes / 60);
+        if (hours < 24) return `${hours}h ago`;
+        const days = Math.floor(hours / 24);
+        return `${days}d ago`;
+    };
 
     const isActive = (path) => {
         return location.pathname === path || location.pathname.startsWith(path + '/');
@@ -13,7 +99,8 @@ export default function Layout({ children }) {
 
     const navItems = [
         { path: '/', label: 'Overview', icon: 'bx bxs-dashboard' },
-        { path: '/tenders', label: 'Tenders', icon: 'bx bxs-data' },
+        { path: '/tenders', label: 'All Tenders', icon: 'bx bxs-data' },
+        { path: '/evaluated-tenders', label: 'Evaluated', icon: 'bx bxs-check-circle' },
     ];
 
     return (
@@ -75,6 +162,91 @@ export default function Layout({ children }) {
                         </div>
 
                         <div className="flex items-center space-x-4">
+                            {/* Notification Bell */}
+                            <div className="relative" ref={notificationRef}>
+                                <button
+                                    onClick={() => setShowNotifications(!showNotifications)}
+                                    className="relative p-2 text-gray-600 hover:text-primary-700 hover:bg-gray-100 rounded-lg transition-colors"
+                                >
+                                    <i className='bx bx-bell text-2xl'></i>
+                                    {unreadCount > 0 && (
+                                        <span className="absolute top-0 right-0 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center font-bold">
+                                            {unreadCount > 9 ? '9+' : unreadCount}
+                                        </span>
+                                    )}
+                                </button>
+
+                                {/* Notification Dropdown */}
+                                {showNotifications && (
+                                    <div className="absolute right-0 mt-2 w-96 bg-white rounded-lg shadow-2xl border border-gray-200 z-50">
+                                        {/* Header */}
+                                        <div className="p-4 border-b border-gray-200 flex items-center justify-between bg-gray-50">
+                                            <h3 className="font-semibold text-gray-900">Notifications</h3>
+                                            <div className="flex items-center gap-2">
+                                                {unreadCount > 0 && (
+                                                    <button
+                                                        onClick={markAllAsRead}
+                                                        className="text-xs text-primary-600 hover:text-primary-700 font-medium"
+                                                    >
+                                                        Mark all read
+                                                    </button>
+                                                )}
+                                                <button
+                                                    onClick={clearAll}
+                                                    className="text-xs text-gray-500 hover:text-gray-700"
+                                                >
+                                                    Clear all
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        {/* Notification List */}
+                                        <div className="max-h-96 overflow-y-auto">
+                                            {notifications.length === 0 ? (
+                                                <div className="p-8 text-center text-gray-500">
+                                                    <i className='bx bx-bell-off text-4xl mb-2'></i>
+                                                    <p className="text-sm">No notifications yet</p>
+                                                </div>
+                                            ) : (
+                                                notifications.map((notif) => {
+                                                    const iconData = getNotificationIcon(notif.type);
+                                                    return (
+                                                        <div
+                                                            key={notif.id}
+                                                            onClick={() => {
+                                                                markAsRead(notif.id);
+                                                                if (notif.link) window.location.href = notif.link;
+                                                            }}
+                                                            className={`p-4 border-b border-gray-100 hover:bg-gray-50 cursor-pointer transition-colors ${
+                                                                !notif.read ? 'bg-blue-50' : ''
+                                                            }`}
+                                                        >
+                                                            <div className="flex items-start gap-3">
+                                                                <i className={`bx ${iconData.icon} text-2xl ${iconData.color} flex-shrink-0 mt-0.5`}></i>
+                                                                <div className="flex-1 min-w-0">
+                                                                    <p className="text-sm text-gray-900 font-medium mb-1">
+                                                                        {notif.title}
+                                                                    </p>
+                                                                    <p className="text-xs text-gray-600 mb-1">
+                                                                        {notif.message}
+                                                                    </p>
+                                                                    <p className="text-xs text-gray-400">
+                                                                        {getTimeAgo(notif.timestamp)}
+                                                                    </p>
+                                                                </div>
+                                                                {!notif.read && (
+                                                                    <div className="w-2 h-2 bg-blue-600 rounded-full flex-shrink-0 mt-2"></div>
+                                                                )}
+                                                            </div>
+                                                        </div>
+                                                    );
+                                                })
+                                            )}
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+
                             {/* Official Portal Link */}
                             <a
                                 href="https://tender.telangana.gov.in/"
