@@ -21,7 +21,8 @@ requests==2.31.0
 
 # Vector Database & RAG
 qdrant-client==1.7.0
-sentence-transformers==2.2.2
+sentence-transformers==2.6.0
+huggingface-hub==0.22.0
 langchain==0.1.0
 langchain-google-genai==0.0.6
 langgraph==0.0.20
