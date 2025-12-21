@@ -24,6 +24,9 @@ ENV PYTHONUNBUFFERED=1
 # Copy requirements first for better caching
 COPY requirements.txt .
 
+# Install CPU-only PyTorch first (Prevents installing massive GPU drivers)
+RUN pip install --no-cache-dir torch torchvision --index-url https://download.pytorch.org/whl/cpu
+
 # Install Python dependencies
 RUN pip install --no-cache-dir -r requirements.txt
 
