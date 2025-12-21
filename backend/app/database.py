@@ -5,10 +5,19 @@ from sqlalchemy.orm import sessionmaker
 from app.config import settings
 
 # Create database engine
+# Create database engine
+engine_args = {
+    "echo": settings.DEBUG
+}
+
+if "sqlite" in settings.DATABASE_URL:
+    engine_args["connect_args"] = {"check_same_thread": False}
+else:
+    engine_args["pool_pre_ping"] = True
+
 engine = create_engine(
     settings.DATABASE_URL,
-    pool_pre_ping=True,
-    echo=settings.DEBUG
+    **engine_args
 )
 
 # Create session factory

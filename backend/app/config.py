@@ -7,7 +7,7 @@ class Settings(BaseSettings):
     """Application settings"""
     
     # Database
-    DATABASE_URL: str = "postgresql://postgres:password@localhost:5432/procureai"
+    DATABASE_URL: str = "sqlite:///./procureai.db"
     
     # Qdrant
     QDRANT_HOST: str = "localhost"
