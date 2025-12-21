@@ -1,13 +1,16 @@
-# Use Python 3.11 slim image
-FROM python:3.11-slim
+# Use Python 3.11 slim image (Bookworm for stability)
+FROM python:3.11-slim-bookworm
 
 # Set working directory
 WORKDIR /app
 
 # Install system dependencies and Chromium for scraping
+# Added curl and unzip for utility
 RUN apt-get update && apt-get install -y \
     gcc \
     postgresql-client \
+    curl \
+    unzip \
     chromium \
     chromium-driver \
     libnss3 \
