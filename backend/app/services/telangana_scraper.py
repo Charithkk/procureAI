@@ -28,18 +28,23 @@ class TelanganaTenderScraper:
         
     def setup_driver(self):
         """
-        Initialize Selenium WebDriver with automatic ChromeDriver management
+        Initialize Selenium WebDriver with automatic ChromeDriver management or system driver
         """
         try:
             from selenium.webdriver.chrome.service import Service
             from webdriver_manager.chrome import ChromeDriverManager
             from webdriver_manager.core.os_manager import ChromeType
+            import os
             
             # Chrome options
             chrome_options = Options()
             
+            # Use system Chromium if specified (Docker environment)
+            if os.environ.get("CHROME_BIN"):
+                chrome_options.binary_location = os.environ.get("CHROME_BIN")
+            
             if self.headless:
-                chrome_options.add_argument('--headless')
+                chrome_options.add_argument('--headless=new')
             
             chrome_options.add_argument('--no-sandbox')
             chrome_options.add_argument('--disable-dev-shm-usage')
@@ -53,6 +58,19 @@ class TelanganaTenderScraper:
             chrome_options.add_argument("--disable-background-networking")
             chrome_options.add_experimental_option('excludeSwitches', ['enable-logging'])
             
+            # check for system installed driver first (Docker environment)
+            system_driver_path = os.environ.get("CHROMEDRIVER_PATH")
+            if system_driver_path and os.path.exists(system_driver_path):
+                logger.info(f"Using system ChromeDriver at {system_driver_path}")
+                try:
+                    service = Service(executable_path=system_driver_path)
+                    self.driver = webdriver.Chrome(service=service, options=chrome_options)
+                    self.driver.implicitly_wait(10)
+                    logger.info("Chrome WebDriver initialized successfully (System)")
+                    return
+                except Exception as e_sys:
+                    logger.warning(f"System driver failed: {e_sys}, falling back to auto-detect...")
+
             # Try to initialize ChromeDriver with better compatibility
             try:
                 # OPTIMIZATION: Try specific version matching the installed Chrome 143

@@ -1,472 +1,501 @@
-# ProcureAI Deployment Guide
-
-Complete guide to deploy your ProcureAI application with both frontend and backend.
-
----
+# Deployment Guide - ProcureAI Tender Management System
 
 ## Table of Contents
-1. [Prerequisites](#prerequisites)
-2. [Deployment Option 1: Vercel (Frontend) + Render (Backend)](#option-1-vercel--render-recommended)
-3. [Deployment Option 2: Railway (Full Stack)](#option-2-railway-full-stack)
-4. [Deployment Option 3: AWS (Production-Ready)](#option-3-aws-ec2-production)
-5. [Deployment Option 4: DigitalOcean (Droplet)](#option-4-digitalocean)
-6. [Environment Configuration](#environment-configuration)
+1. [Project Overview](#project-overview)
+2. [Prerequisites](#prerequisites)
+3. [Local Development Setup](#local-development-setup)
+4. [Production Deployment Options](#production-deployment-options)
+5. [Environment Configuration](#environment-configuration)
+6. [Database Setup](#database-setup)
+7. [Deployment Steps](#deployment-steps)
 
----
+## Project Overview
+
+This is a full-stack application for automated tender scraping and RAG-based search system:
+- **Backend**: FastAPI (Python) with PostgreSQL database, Qdrant vector store, and LangGraph orchestration
+- **Frontend**: React + Vite with TailwindCSS
+- **Key Features**: Tender scraping, AI-powered chat, bid management, compliance checking
 
 ## Prerequisites
 
-### Before Deployment
-1. **GitHub Repository**: Push your code to GitHub
-   ```bash
-   cd C:\Users\nanir\OneDrive\Desktop\Projects\agentathon
-   git init
-   git add .
-   git commit -m "Initial commit - ProcureAI application"
-   git branch -M main
-   git remote add origin https://github.com/YOUR_USERNAME/procureai.git
-   git push -u origin main
-   ```
+### Required Software
+- **Python**: 3.9 or higher
+- **Node.js**: 16.x or higher
+- **PostgreSQL**: 14 or higher
+- **Qdrant**: Vector database (Docker recommended)
+- **Git**: For version control
 
-2. **Environment Variables Ready**
-   - Google API Key (for Gemini)
-   - PostgreSQL connection string
-   - Any other API keys
+### API Keys Required
+- **Gemini API Key**: For AI/LLM functionality
+- **PostgreSQL Database**: Local or cloud instance
 
-3. **Test Locally**
-   - Ensure backend runs: `cd backend && uvicorn app.main:app --reload`
-   - Ensure frontend runs: `cd frontend && npm run dev`
+## Local Development Setup
 
----
+### 1. Clone and Setup Backend
 
-## Option 1: Vercel + Render (Recommended)
-
-**Best for**: Quick deployment, free tier available, easy setup
-**Cost**: Free for small projects
-
-### Step 1: Deploy Backend on Render
-
-1. **Sign up at [Render.com](https://render.com)**
-
-2. **Create New PostgreSQL Database**
-   - Click "New +" → "PostgreSQL"
-   - Name: `procureai-db`
-   - Region: Choose closest to you
-   - Plan: Free
-   - Click "Create Database"
-   - **SAVE** the connection string shown (format: `postgresql://user:password@host:5432/dbname`)
-
-3. **Create New Web Service for Backend**
-   - Click "New +" → "Web Service"
-   - Connect your GitHub repository
-   - Select the repository: `procureai`
-   - Configure:
-     ```
-     Name: procureai-backend
-     Region: Same as database
-     Branch: main
-     Root Directory: backend
-     Runtime: Python 3
-     Build Command: pip install -r requirements.txt
-     Start Command: uvicorn app.main:app --host 0.0.0.0 --port $PORT
-     ```
-
-4. **Add Environment Variables** (in Render dashboard)
-   ```
-   DATABASE_URL=<your-postgres-connection-string>
-   GOOGLE_API_KEY=<your-gemini-api-key>
-   ENVIRONMENT=production
-   ```
-
-5. **Deploy**
-   - Click "Create Web Service"
-   - Wait 5-10 minutes for deployment
-   - Note your backend URL: `https://procureai-backend.onrender.com`
-
-### Step 2: Deploy Frontend on Vercel
-
-1. **Sign up at [Vercel.com](https://vercel.com)**
-
-2. **Import Project**
-   - Click "Add New" → "Project"
-   - Import your GitHub repository
-   - Select the repository
-
-3. **Configure Build Settings**
-   ```
-   Framework Preset: Vite
-   Root Directory: frontend
-   Build Command: npm run build
-   Output Directory: dist
-   Install Command: npm install
-   ```
-
-4. **Add Environment Variable**
-   - Go to Settings → Environment Variables
-   - Add:
-     ```
-     VITE_API_URL=https://procureai-backend.onrender.com
-     ```
-
-5. **Deploy**
-   - Click "Deploy"
-   - Your site will be live at: `https://procureai.vercel.app`
-
-### Step 3: Update CORS in Backend
-
-Update `backend/app/main.py`:
-```python
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=[
-        "https://procureai.vercel.app",
-        "https://*.vercel.app",  # For preview deployments
-        "http://localhost:5173",  # For local development
-    ],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-```
-
-Push changes to GitHub - Render will auto-deploy.
-
----
-
-## Option 2: Railway (Full Stack)
-
-**Best for**: Single platform, easy management
-**Cost**: $5/month minimum
-
-### Step 1: Deploy to Railway
-
-1. **Sign up at [Railway.app](https://railway.app)**
-
-2. **Create New Project**
-   - Click "New Project"
-   - Select "Deploy from GitHub repo"
-   - Connect and select your repository
-
-3. **Add PostgreSQL Database**
-   - Click "New" → "Database" → "PostgreSQL"
-   - Railway automatically provisions the database
-
-4. **Deploy Backend**
-   - Click "New" → "GitHub Repo"
-   - Select your repo
-   - Configure:
-     ```
-     Root Directory: backend
-     Build Command: pip install -r requirements.txt
-     Start Command: uvicorn app.main:app --host 0.0.0.0 --port $PORT
-     ```
-   - Add environment variables:
-     ```
-     DATABASE_URL=${{Postgres.DATABASE_URL}}
-     GOOGLE_API_KEY=<your-key>
-     ```
-
-5. **Deploy Frontend**
-   - Click "New" → "GitHub Repo" again
-   - Same repository
-   - Configure:
-     ```
-     Root Directory: frontend
-     Build Command: npm run build && npm install -g serve
-     Start Command: serve -s dist -p $PORT
-     ```
-   - Add environment variable:
-     ```
-     VITE_API_URL=${{backend.url}}
-     ```
-
-6. **Generate Domains**
-   - Click on each service → Settings → Generate Domain
-   - Note your URLs
-
----
-
-## Option 3: AWS EC2 (Production)
-
-**Best for**: Full control, scalable production deployment
-**Cost**: ~$10-50/month depending on instance size
-
-### Step 1: Set Up EC2 Instance
-
-1. **Create EC2 Instance**
-   - Go to AWS Console → EC2
-   - Launch Instance
-   - Choose: Ubuntu Server 22.04 LTS
-   - Instance type: t2.medium (2 vCPU, 4GB RAM)
-   - Configure security group:
-     - SSH (22) - Your IP
-     - HTTP (80) - Anywhere
-     - HTTPS (443) - Anywhere
-     - Custom TCP (8000) - Anywhere (temporarily)
-
-2. **Connect to Instance**
-   ```bash
-   ssh -i your-key.pem ubuntu@your-ec2-ip
-   ```
-
-### Step 2: Install Dependencies
-
-```bash
-# Update system
-sudo apt update && sudo apt upgrade -y
-
-# Install Node.js
-curl -fsSL https://deb.nodesource.com/setup_18.x | sudo -E bash -
-sudo apt install -y nodejs
-
-# Install Python 3.11
-sudo apt install -y python3.11 python3.11-venv python3-pip
-
-# Install PostgreSQL
-sudo apt install -y postgresql postgresql-contrib
-
-# Install Nginx
-sudo apt install -y nginx
-
-# Install PM2 (process manager)
-sudo npm install -g pm2
-```
-
-### Step 3: Set Up Database
-
-```bash
-# Configure PostgreSQL
-sudo -u postgres psql
-```
-
-In PostgreSQL:
-```sql
-CREATE DATABASE procureai;
-CREATE USER procureai_user WITH PASSWORD 'your_secure_password';
-GRANT ALL PRIVILEGES ON DATABASE procureai TO procureai_user;
-\q
-```
-
-### Step 4: Deploy Backend
-
-```bash
-# Clone repository
-cd /home/ubuntu
-git clone https://github.com/YOUR_USERNAME/procureai.git
-cd procureai/backend
+```powershell
+# Navigate to backend directory
+cd backend
 
 # Create virtual environment
-python3.11 -m venv venv
-source venv/bin/activate
+python -m venv venv
+
+# Activate virtual environment
+.\venv\Scripts\Activate.ps1
 
 # Install dependencies
 pip install -r requirements.txt
 
-# Create .env file
-nano .env
+# Create .env file (see Environment Configuration section)
+# Copy .env.example to .env and fill in values
 ```
 
-Add to `.env`:
-```env
-DATABASE_URL=postgresql://procureai_user:your_secure_password@localhost:5432/procureai
-GOOGLE_API_KEY=your_gemini_key
-ENVIRONMENT=production
+### 2. Setup Qdrant Vector Database
+
+**Option A: Using Docker (Recommended)**
+```powershell
+docker run -p 6333:6333 -p 6334:6334 -v ${PWD}/qdrant_data:/qdrant/storage qdrant/qdrant
 ```
 
-```bash
-# Start with PM2
-pm2 start "uvicorn app.main:app --host 0.0.0.0 --port 8000" --name procureai-backend
-pm2 save
-pm2 startup
-```
+**Option B: Using Qdrant Cloud**
+- Sign up at https://cloud.qdrant.io/
+- Create a cluster
+- Use the provided URL and API key in your .env file
 
-### Step 5: Deploy Frontend
+### 3. Setup Frontend
 
-```bash
-cd /home/ubuntu/procureai/frontend
+```powershell
+# Navigate to frontend directory
+cd frontend
 
-# Create .env file
-nano .env
-```
-
-Add:
-```env
-VITE_API_URL=http://your-ec2-ip:8000
-```
-
-```bash
-# Install and build
+# Install dependencies
 npm install
-npm run build
 
-# Move build to nginx
-sudo rm -rf /var/www/html/*
-sudo cp -r dist/* /var/www/html/
+# Create .env file if needed for API endpoint configuration
 ```
 
-### Step 6: Configure Nginx
+### 4. Database Initialization
 
-```bash
-sudo nano /etc/nginx/sites-available/procureai
+```powershell
+cd backend
+
+# Create database tables
+python create_database.py
+
+# Seed with initial data (optional)
+python seed_db.py
 ```
 
-Add:
-```nginx
-server {
-    listen 80;
-    server_name your-domain.com;  # or EC2 public IP
+### 5. Run the Application
 
-    # Frontend
-    location / {
-        root /var/www/html;
-        try_files $uri $uri/ /index.html;
-    }
-
-    # Backend API
-    location /api {
-        proxy_pass http://localhost:8000;
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection 'upgrade';
-        proxy_set_header Host $host;
-        proxy_cache_bypass $http_upgrade;
-    }
-}
+**Terminal 1 - Backend:**
+```powershell
+cd backend
+.\start.ps1
+# Or manually:
+# uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-```bash
-# Enable site
-sudo ln -s /etc/nginx/sites-available/procureai /etc/nginx/sites-enabled/
-sudo nginx -t
-sudo systemctl restart nginx
+**Terminal 2 - Frontend:**
+```powershell
+cd frontend
+.\start.ps1
+# Or manually:
+# npm run dev
 ```
 
-### Step 7: Set Up SSL (Optional but Recommended)
+Access the application:
+- Frontend: http://localhost:5173
+- Backend API: http://localhost:8000
+- API Docs: http://localhost:8000/api/docs
 
-```bash
-# Install Certbot
-sudo apt install -y certbot python3-certbot-nginx
+## Production Deployment Options
 
-# Get certificate (requires domain name)
-sudo certbot --nginx -d your-domain.com -d www.your-domain.com
-```
+### Option 1: Cloud Platform (Recommended)
 
----
+#### A. Deploy to Railway.app
 
-## Option 4: DigitalOcean
+**Backend Deployment:**
+1. Create a Railway account at https://railway.app
+2. Create a new project
+3. Add PostgreSQL database from Railway marketplace
+4. Deploy backend:
+   ```bash
+   railway init
+   railway up
+   ```
+5. Set environment variables in Railway dashboard
+6. Note the public URL for your backend
 
-**Best for**: Simple VPS with good documentation
-**Cost**: $6-12/month
+**Frontend Deployment:**
+1. Build the frontend:
+   ```powershell
+   cd frontend
+   npm run build
+   ```
+2. Deploy to Railway or Vercel/Netlify
+3. Update API endpoint to point to Railway backend URL
 
-### Quick Setup
+#### B. Deploy to Render.com
 
-1. **Create Droplet**
-   - Go to DigitalOcean
-   - Create Droplet
-   - Choose: Ubuntu 22.04
-   - Size: Basic $6/month plan
-   - Add SSH key
+**Backend (Web Service):**
+1. Create account at https://render.com
+2. New → Web Service
+3. Connect GitHub repository
+4. Configure:
+   - Environment: Python 3
+   - Build Command: `pip install -r backend/requirements.txt`
+   - Start Command: `cd backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+5. Add environment variables
+6. Create PostgreSQL database in Render
+7. Create Qdrant instance separately
 
-2. **Follow AWS Steps 2-7** (same process)
+**Frontend (Static Site):**
+1. New → Static Site
+2. Build Command: `cd frontend && npm install && npm run build`
+3. Publish Directory: `frontend/dist`
 
-3. **Or Use App Platform (easier)**
-   - DigitalOcean App Platform works similar to Railway
-   - Auto-deploys from GitHub
-   - Manages SSL automatically
+#### C. Deploy to Google Cloud Platform
 
----
+**Backend (Cloud Run):**
+1. Create Dockerfile in backend/:
+   ```dockerfile
+   FROM python:3.11-slim
+   
+   WORKDIR /app
+   
+   COPY requirements.txt .
+   RUN pip install --no-cache-dir -r requirements.txt
+   
+   COPY . .
+   
+   CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8080"]
+   ```
+
+2. Deploy:
+   ```bash
+   gcloud run deploy procureai-backend \
+     --source . \
+     --platform managed \
+     --region us-central1 \
+     --allow-unauthenticated
+   ```
+
+**Database:**
+- Use Cloud SQL for PostgreSQL
+- Use Qdrant Cloud for vector store
+
+**Frontend:**
+- Deploy to Firebase Hosting or Cloud Storage + Cloud CDN
+
+#### D. Deploy to AWS
+
+**Backend (Elastic Beanstalk or ECS):**
+- Use Elastic Beanstalk for simpler deployment
+- Or ECS with Fargate for containerized deployment
+
+**Database:**
+- RDS PostgreSQL for database
+- Qdrant Cloud or self-hosted on EC2
+
+**Frontend:**
+- S3 + CloudFront for static hosting
+
+### Option 2: VPS/Server Deployment
+
+#### Using DigitalOcean/Linode/Vultr
+
+1. **Provision Server:**
+   - Ubuntu 22.04 LTS
+   - Minimum 2GB RAM, 2 vCPUs
+
+2. **Install Dependencies:**
+   ```bash
+   # Update system
+   sudo apt update && sudo apt upgrade -y
+   
+   # Install Python
+   sudo apt install python3.11 python3.11-venv python3-pip -y
+   
+   # Install Node.js
+   curl -fsSL https://deb.nodesource.com/setup_18.x | sudo -E bash -
+   sudo apt install nodejs -y
+   
+   # Install PostgreSQL
+   sudo apt install postgresql postgresql-contrib -y
+   
+   # Install Nginx
+   sudo apt install nginx -y
+   
+   # Install Docker (for Qdrant)
+   curl -fsSL https://get.docker.com -o get-docker.sh
+   sudo sh get-docker.sh
+   ```
+
+3. **Setup Application:**
+   ```bash
+   # Clone repository
+   git clone <your-repo-url> /var/www/procureai
+   cd /var/www/procureai
+   
+   # Setup backend
+   cd backend
+   python3.11 -m venv venv
+   source venv/bin/activate
+   pip install -r requirements.txt
+   
+   # Setup frontend
+   cd ../frontend
+   npm install
+   npm run build
+   ```
+
+4. **Configure Services:**
+   
+   **Backend Service (systemd):**
+   Create `/etc/systemd/system/procureai-backend.service`:
+   ```ini
+   [Unit]
+   Description=ProcureAI Backend
+   After=network.target postgresql.service
+   
+   [Service]
+   User=www-data
+   WorkingDirectory=/var/www/procureai/backend
+   Environment="PATH=/var/www/procureai/backend/venv/bin"
+   ExecStart=/var/www/procureai/backend/venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000
+   Restart=always
+   
+   [Install]
+   WantedBy=multi-user.target
+   ```
+   
+   **Qdrant Service (Docker):**
+   ```bash
+   docker run -d \
+     --name qdrant \
+     -p 6333:6333 \
+     -v /var/lib/qdrant:/qdrant/storage \
+     --restart always \
+     qdrant/qdrant
+   ```
+
+5. **Configure Nginx:**
+   
+   Create `/etc/nginx/sites-available/procureai`:
+   ```nginx
+   server {
+       listen 80;
+       server_name your-domain.com;
+       
+       # Frontend
+       location / {
+           root /var/www/procureai/frontend/dist;
+           try_files $uri $uri/ /index.html;
+       }
+       
+       # Backend API
+       location /api {
+           proxy_pass http://localhost:8000;
+           proxy_set_header Host $host;
+           proxy_set_header X-Real-IP $remote_addr;
+           proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+           proxy_set_header X-Forwarded-Proto $scheme;
+       }
+   }
+   ```
+   
+   Enable site:
+   ```bash
+   sudo ln -s /etc/nginx/sites-available/procureai /etc/nginx/sites-enabled/
+   sudo nginx -t
+   sudo systemctl restart nginx
+   ```
+
+6. **SSL Certificate (Let's Encrypt):**
+   ```bash
+   sudo apt install certbot python3-certbot-nginx -y
+   sudo certbot --nginx -d your-domain.com
+   ```
+
+7. **Start Services:**
+   ```bash
+   sudo systemctl enable procureai-backend
+   sudo systemctl start procureai-backend
+   sudo systemctl status procureai-backend
+   ```
 
 ## Environment Configuration
 
-### Backend `.env` (Production)
+### Backend .env File
+
+Create `backend/.env`:
 ```env
 # Database
-DATABASE_URL=postgresql://user:password@host:5432/dbname
+DATABASE_URL=postgresql://username:password@localhost:5432/procureai
 
-# API Keys
-GOOGLE_API_KEY=your_gemini_api_key
+# Qdrant Vector Database
+QDRANT_HOST=localhost
+QDRANT_PORT=6333
+QDRANT_API_KEY=
 
-# Environment
-ENVIRONMENT=production
+# Gemini API (Required)
+GEMINI_API_KEY=your_gemini_api_key_here
+
+# Application
+SECRET_KEY=your-secret-key-change-in-production
 DEBUG=False
+CORS_ORIGINS=https://your-frontend-domain.com
+
+# File Upload
+MAX_UPLOAD_SIZE=52428800
+UPLOAD_DIR=./uploads
+
+# Logging
 LOG_LEVEL=INFO
-
-# CORS (update with your domain)
-ALLOWED_ORIGINS=https://your-frontend-domain.com
 ```
 
-### Frontend `.env` (Production)
+### Frontend Environment (if needed)
+
+Create `frontend/.env`:
 ```env
-VITE_API_URL=https://your-backend-domain.com
+VITE_API_URL=http://localhost:8000
+# Or in production:
+# VITE_API_URL=https://your-backend-domain.com
 ```
 
----
+## Database Setup
 
-## Post-Deployment Checklist
+### PostgreSQL Configuration
 
-- [ ] Backend API accessible at `/api/docs`
-- [ ] Frontend loads without errors
-- [ ] Database connection working
-- [ ] CORS configured correctly
-- [ ] Environment variables set
-- [ ] SSL certificate installed (for custom domain)
-- [ ] PM2/process manager running (for VPS)
-- [ ] Automatic deployments set up (for Vercel/Render)
-- [ ] Error logging configured
-- [ ] Backup strategy in place
+1. **Create Database:**
+   ```sql
+   CREATE DATABASE procureai;
+   CREATE USER procureai_user WITH PASSWORD 'secure_password';
+   GRANT ALL PRIVILEGES ON DATABASE procureai TO procureai_user;
+   ```
 
----
+2. **Run Migrations:**
+   ```powershell
+   cd backend
+   python create_database.py
+   ```
 
-## Cost Comparison
+3. **Seed Data (Optional):**
+   ```powershell
+   python seed_db.py
+   ```
 
-| Platform | Backend | Database | Frontend | Total/Month |
-|----------|---------|----------|----------|-------------|
-| Vercel + Render | Free | Free | Free | **$0** |
-| Railway | $5 | Included | $5 | **$10** |
-| AWS EC2 | $10 | Included | Included | **$10-20** |
-| DigitalOcean | $6 | Included | Included | **$6-12** |
+## Deployment Steps
 
----
+### Pre-Deployment Checklist
 
-## Recommended Choice
+- [ ] Update all environment variables for production
+- [ ] Change DEBUG=False in backend config
+- [ ] Update CORS_ORIGINS to production domains
+- [ ] Change SECRET_KEY to a secure random string
+- [ ] Setup SSL/HTTPS certificates
+- [ ] Configure firewall rules
+- [ ] Setup database backups
+- [ ] Setup monitoring and logging
+- [ ] Test all API endpoints
+- [ ] Test frontend-backend connectivity
 
-**For Quick Demo/Testing**: 
-→ **Vercel + Render (Free tier)**
+### Deployment Commands
 
-**For Production**:
-→ **Railway** (easiest managed solution)
-→ **AWS EC2** (most control and scalability)
+**Backend:**
+```powershell
+# Build/prepare
+cd backend
+pip install -r requirements.txt
 
----
+# Database migration
+python create_database.py
 
-## Need Help?
-
-Common issues:
-- **CORS errors**: Update `allow_origins` in `backend/app/main.py`
-- **Database connection failed**: Check DATABASE_URL format
-- **Frontend 404**: Ensure build output is in correct directory
-- **API not responding**: Check backend logs for errors
-
----
-
-## Quick Deploy Commands
-
-### Update and redeploy after changes:
-```bash
-# Push to GitHub
-git add .
-git commit -m "Your changes"
-git push origin main
-
-# Vercel/Render/Railway will auto-deploy
-# For manual VPS deployment:
-ssh ubuntu@your-server
-cd procureai
-git pull
-cd backend && pm2 restart procureai-backend
-cd ../frontend && npm run build && sudo cp -r dist/* /var/www/html/
+# Start production server
+uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 4
 ```
 
+**Frontend:**
+```powershell
+cd frontend
+npm install
+npm run build
+# Output will be in frontend/dist/
+```
+
+### Post-Deployment
+
+1. **Test the Application:**
+   - Access frontend URL
+   - Test user registration/login
+   - Test tender scraping functionality
+   - Test chat/RAG functionality
+   - Test bid submission
+
+2. **Monitor Logs:**
+   ```bash
+   # Backend logs
+   tail -f /var/log/procureai/backend.log
+   
+   # Nginx logs
+   tail -f /var/log/nginx/access.log
+   tail -f /var/log/nginx/error.log
+   ```
+
+3. **Setup Monitoring:**
+   - Use tools like Sentry for error tracking
+   - Setup Uptime Robot or similar for uptime monitoring
+   - Configure log aggregation (e.g., Datadog, New Relic)
+
+## Troubleshooting
+
+### Common Issues
+
+**Issue: Database connection errors**
+- Verify DATABASE_URL is correct
+- Check PostgreSQL is running
+- Verify firewall allows database connections
+
+**Issue: Qdrant connection errors**
+- Ensure Qdrant is running on specified port
+- Check QDRANT_HOST and QDRANT_PORT settings
+- Verify network connectivity
+
+**Issue: CORS errors**
+- Update CORS_ORIGINS in backend .env
+- Restart backend service
+
+**Issue: Frontend can't reach backend**
+- Verify VITE_API_URL in frontend
+- Check nginx proxy configuration
+- Verify backend is running and accessible
+
+## Security Considerations
+
+1. **Never commit .env files** - Add to .gitignore
+2. **Use strong SECRET_KEY** - Generate with `openssl rand -hex 32`
+3. **Enable HTTPS** - Use Let's Encrypt or cloud provider SSL
+4. **Restrict CORS** - Only allow specific domains in production
+5. **Secure database** - Use strong passwords, restrict network access
+6. **Regular updates** - Keep dependencies updated
+7. **Backup strategy** - Regular database and file backups
+
+## Scaling Considerations
+
+- **Load Balancing**: Use nginx, HAProxy, or cloud load balancers
+- **Database**: Consider read replicas for scaling reads
+- **Caching**: Add Redis for session/data caching
+- **CDN**: Use CloudFlare or similar for static assets
+- **Worker Processes**: Adjust uvicorn workers based on CPU cores
+
+## Support and Maintenance
+
+- **Backup Schedule**: Daily database backups
+- **Update Schedule**: Monthly dependency updates
+- **Monitoring**: 24/7 uptime monitoring
+- **Logs**: Centralized logging with retention policy
+
 ---
 
-**Your application is now ready for deployment! Choose the option that best fits your needs and budget.** 🚀
+For questions or issues, refer to the project documentation or create an issue in the repository.

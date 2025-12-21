@@ -45,3 +45,14 @@ frontend/.vite/
 
 # Qdrant
 qdrant_storage/
+qdrant_data/
+
+# Railway
+.railway/
+
+# Vercel
+.vercel/
+
+# Deployment
+railway.toml
+.render.yaml

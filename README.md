@@ -1,330 +1,306 @@
-# ProcureAI 🤖
+# 🚀 ProcureAI - Tender Management System
 
-**AI-Powered Transparent Tender Evaluation System for Government Procurement**
+AI-powered tender scraping, analysis, and bid management system for government procurement.
 
-ProcureAI is a comprehensive web application that uses Google Gemini 3 AI to automate and enhance the tender evaluation process for government procurement teams. It provides fraud detection, compliance checking, risk assessment, and audit-ready explanations.
+## Features
 
----
+- 🤖 **Automated Tender Scraping** - Scrapes Telangana eProcurement portal
+- 💬 **AI Chat Assistant** - RAG-based Q&A about tenders using Gemini
+- 📊 **Bid Evaluation** - Automated compliance and risk scoring
+- 🔍 **Smart Search** - Vector-based tender search
+- 📈 **Analytics Dashboard** - Tender statistics and insights
 
-## 🎯 Problem Statement
-
-Government procurement teams face challenges:
-
-- **Document-heavy**: Hundreds of pages of tender conditions and bid PDFs
-- **Rule-intensive**: Complex GFR, CVC guidelines, department SOPs, and tender-specific clauses
-- **Vulnerable to fraud**: Human error, bias, collusive bidding, and repeat offenders not being flagged
-
-## 💡 Solution
-
-ProcureAI provides:
-
-✅ **Automated extraction** of structured data from PDF documents  
-✅ **Compliance evaluation** against government rules and tender clauses  
-✅ **Fraud detection** including collusion and duplicate entity detection  
-✅ **Risk scoring** with AI-generated explanations  
-✅ **Transparent, audit-ready reports** defendable to RTI and vigilance bodies  
-
----
-
-## 🏗️ Architecture
-
-### Multi-Agent System
-
-1. **Ingestion & Extraction Agent** - Converts PDFs to structured data using Gemini 3
-2. **Compliance Evaluation Agent** - Validates legal, financial, and technical requirements
-3. **External Verification Agent** - Checks GST, company registry, and blacklists
-4. **Fraud & Risk Agent** - Detects collusion, calculates risk scores
-5. **Explainability & Report Agent** - Generates transparent, audit-ready explanations
-6. **Orchestrator** - Coordinates all agents sequentially
-
-### Tech Stack
+## Tech Stack
 
 **Backend:**
-- Python 3.11+ with FastAPI
-- PostgreSQL (tender data, bidders, evaluations)
-- Qdrant (vector search for policy/clause retrieval)
-- Google Gemini 3 (AI extraction and reasoning)
-- PyMuPDF / pdfplumber (PDF processing)
+- FastAPI (Python)
+- PostgreSQL
+- Qdrant (Vector DB)
+- LangGraph + Gemini AI
+- Selenium (Web Scraping)
 
 **Frontend:**
-- React 18 + Vite
-- Tailwind CSS (premium design system)
-- Recharts (data visualization)
-- Axios (API communication)
+- React + Vite
+- TailwindCSS
+- Recharts
 
----
+## 🚀 Quick Deploy (Recommended)
 
-## 🚀 Getting Started
+### Option 1: Automated Railway Deploy (Fastest!)
 
-### Prerequisites
-
-- Python 3.11+
-- Node.js 18+
-- PostgreSQL 14+
-- Google Gemini API Key
-
-### Backend Setup
-
-1. **Navigate to backend directory:**
-   ```bash
-   cd backend
-   ```
-
-2. **Create virtual environment:**
-   ```bash
-   python -m venv venv
-   venv\Scripts\activate  # On Windows
-   # source venv/bin/activate  # On Linux/Mac
-   ```
-
-3. **Install dependencies:**
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-4. **Configure environment:**
-   ```bash
-   cp .env.example .env
-   ```
-   
-   Edit `.env` and add:
-   - `GEMINI_API_KEY` - Your Google Gemini API key
-   - `DATABASE_URL` - PostgreSQL connection string
-   - Other settings as needed
-
-5. **Create database:**
-   ```bash
-   # Create PostgreSQL database named 'procureai'
-   createdb procureai
-   ```
-
-6. **Seed mock registry data:**
-   ```bash
-   python seed_db.py
-   ```
-
-7. **Run the server:**
-   ```bash
-   python -m app.main
-   # OR
-   uvicorn app.main:app --reload
-   ```
-
-   Server will be available at: `http://localhost:8000`
-   API docs at: `http://localhost:8000/api/docs`
-
-### Frontend Setup
-
-1. **Navigate to frontend directory:**
-   ```bash
-   cd frontend
-   ```
-
-2. **Install dependencies:**
-   ```bash
-   npm install
-   ```
-
-3. **Run development server:**
-   ```bash
-   npm run dev
-   ```
-
-   Frontend will be available at: `http://localhost:5173`
-
-### Quick Start (Full Stack)
-
-```bash
-# Terminal 1 - Backend
-cd backend
-venv\Scripts\activate
-python -m app.main
-
-# Terminal 2 - Frontend
-cd frontend
-npm run dev
+```powershell
+# Run the automated deployment script
+.\deploy-railway.ps1
 ```
 
----
+That's it! The script will:
+- Install Railway CLI
+- Setup project and database
+- Configure environment
+- Deploy your app
+- Initialize database
 
-## 📖 Usage Guide
+### Option 2: Manual Railway Deploy
 
-### 1. Upload a Tender
+```powershell
+# Install Railway CLI
+npm install -g @railway/cli
 
-1. Navigate to **Upload** page
-2. Upload a tender PDF document
-3. Optionally provide a tender name
-4. AI will extract:
-   - Tender details
-   - Legal, financial, and technical requirements
-   - Minimum turnover, net worth, experience requirements
+# Login and deploy
+railway login
+railway init
+railway add --plugin postgresql
+railway up
 
-### 2. Upload Bids
+# Set environment variables
+railway variables set GEMINI_API_KEY="your_key"
+railway variables set SECRET_KEY="$(python -c 'import secrets; print(secrets.token_hex(32))')"
 
-1. Go to the tender detail page
-2. Upload bid PDFs from each vendor
-3. AI will extract:
-   - Bidder profile (GST, PAN, CIN)
-   - Financial facts (turnover, net worth)
-   - Technical facts (equipment, certifications)
-   - Experience (past projects)
+# Initialize database
+railway run python backend/create_database.py
+```
 
-### 3. Run Evaluation
+### Option 3: Deploy to Render.com (Most Free)
 
-1. Click **"Run AI Evaluation"** button
-2. The system will:
-   - Check compliance with tender requirements
-   - Verify against external registries
-   - Detect fraud indicators (collusion, duplicate contacts)
-   - Calculate risk scores
-   - Generate AI explanations
+See [DEPLOY_RENDER.md](DEPLOY_RENDER.md) for step-by-step instructions.
 
-### 4. Review Results
+## 📚 Documentation
 
-Each bidder shows:
-- ✅ Qualified / ❌ Not Qualified status
-- Compliance breakdown (legal, financial, technical)
-- Risk level (LOW / MEDIUM / HIGH)
-- Blacklist candidate flag
-- AI-generated explanation
+- **[DEPLOY_NOW.md](DEPLOY_NOW.md)** - Quick deployment decision guide
+- **[DEPLOY_RAILWAY.md](DEPLOY_RAILWAY.md)** - Railway deployment (10 min)
+- **[DEPLOY_RENDER.md](DEPLOY_RENDER.md)** - Render deployment (15 min)
+- **[DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md)** - Complete deployment guide
+- **[QUICK_START.md](QUICK_START.md)** - Local development setup
 
-### 5. Download Report
+## 🛠️ Local Development
 
-- Click **"Download Report"** to get audit-ready HTML/PDF
-- Suitable for RTI requests and vigilance review
+### Prerequisites
+- Python 3.9+
+- Node.js 16+
+- PostgreSQL 14+
+- Docker (for Qdrant)
 
----
+### Quick Start
 
-## 🔑 Key Features
+**1. Backend:**
+```powershell
+cd backend
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+pip install -r requirements.txt
 
-### 1. **AI Document Extraction**
-- Automatically extracts structured data from unstructured PDFs
-- Handles tender conditions, bid proposals, financial statements
-- Uses Google Gemini 3 for intelligent extraction
+# Copy and configure .env
+copy .env.example .env
+notepad .env  # Add your GEMINI_API_KEY
 
-### 2. **Compliance Checking**
-- Legal requirements (GST, PAN registration)
-- Financial requirements (minimum turnover, net worth)
-- Technical requirements (experience, similar projects)
-- Rule-based + AI reasoning hybrid approach
+# Start Qdrant
+docker run -d -p 6333:6333 qdrant/qdrant
 
-### 3. **Fraud Detection**
-- **Collusion detection**: Flags suspiciously similar bid prices
-- **Duplicate entity detection**: Identifies shared contact information
-- **Blacklist enforcement**: Checks against existing blacklist
-- **Risk scoring**: 0-100% risk score with color-coded levels
+# Initialize database
+python create_database.py
+python seed_db.py
 
-### 4. **External Verification**
-- GST registry validation (active/inactive taxpayer)
-- Company registry validation (active/dissolved status)
-- Blacklist cross-referencing (GST, PAN, CIN, name)
+# Start server
+.\start.ps1
+```
 
-### 5. **Transparency & Explainability**
-- Every decision includes:
-  - Which rules/clauses were checked
-  - Evidence from bidder documents
-  - AI-generated natural language explanation
-- Audit-ready reports for RTI and CVC
+**2. Frontend:**
+```powershell
+cd frontend
+npm install
+.\start.ps1
+```
 
----
+**Access:**
+- Frontend: http://localhost:5173
+- Backend: http://localhost:8000
+- API Docs: http://localhost:8000/api/docs
 
-## 📊 Database Schema
+## 🔑 API Keys
 
-Key tables:
-- `tenders` - Tender documents and requirements
-- `bidders` - Vendor information per tender
-- `facts` - Extracted financial/technical/experience data
-- `compliance_results` - Compliance evaluation outcomes
-- `external_check_results` - Registry verification results
-- `risk_flags` - Fraud and risk assessment results
-- `gst_registry`, `company_registry`, `blacklist_registry` - Mock registries
+### Gemini API Key (Required)
+1. Go to https://makersuite.google.com/app/apikey
+2. Sign in with Google
+3. Create API key
+4. Add to `.env` file or deployment environment
 
----
+## 🐳 Docker Deployment
 
-## 🎨 Design Philosophy
+```powershell
+# Create .env file with your keys
+echo "GEMINI_API_KEY=your_key" > .env
 
-### Premium, Modern UX
-- **Glassmorphism effects** for depth and elegance
-- **Smooth animations** (fade-in, slide-up, hover effects)
-- **Rich color palette** with semantic meaning (green=pass, red=fail, yellow=warning)
-- **Responsive design** works on desktop and tablets
-- **Accessibility** semantic HTML, ARIA labels, keyboard navigation
+# Start all services
+docker-compose up -d
 
-### Government-Ready
-- Professional, trustworthy design
-- Clear information hierarchy
-- Print-friendly reports
-- Compliance with accessibility standards
+# Initialize database
+docker-compose exec backend python create_database.py
+```
 
----
+Access at http://localhost:5173
 
-## 🧪 Sample Data
+## 📦 Project Structure
 
-The system includes mock registry data for testing:
+```
+agentathon/
+├── backend/
+│   ├── app/
+│   │   ├── agents/          # AI agents (LangGraph)
+│   │   ├── routes/          # API endpoints
+│   │   ├── services/        # Business logic
+│   │   ├── models.py        # Database models
+│   │   └── main.py          # FastAPI app
+│   ├── requirements.txt
+│   └── Dockerfile
+├── frontend/
+│   ├── src/
+│   │   ├── pages/           # React pages
+│   │   ├── components/      # React components
+│   │   └── services/        # API client
+│   ├── package.json
+│   └── vite.config.js
+├── docker-compose.yml
+└── deployment guides...
+```
 
-**Active Companies:**
-- ABC Construction Ltd (GST: 27AABCU9603R1ZM)
-- XYZ Builders Pvt Ltd (GST: 29AADCB2230M1ZZ)
-- Prime Contractors (GST: 24AAHCS4750F1Z5)
-- Reliable Infra (GST: 33AAACZ1234Q1ZX)
+## 🧪 Testing
 
-**Blacklisted:**
-- Dodgy Builders (GST: 07AACCP9481D1Z9) - Inactive taxpayer, dissolved company, blacklisted for fraud
+```powershell
+# Backend tests
+cd backend
+python test_system.py
+python test_api.py
 
----
+# Frontend
+cd frontend
+npm test
+```
 
-## 🔐 Security Considerations
+## 🚀 Deployment Scripts
 
-- Input validation on all file uploads
-- SQL injection prevention with SQLAlchemy ORM
-- CORS configuration for API security
-- Environment variables for sensitive data
-- PDF file type validation
-- File size limits (50MB max)
+### Pre-deployment Check
+```powershell
+.\check-deployment.ps1
+```
+Verifies your project is ready to deploy.
 
----
+### Automated Deploy
+```powershell
+# Railway (recommended)
+.\deploy-railway.ps1
 
-## 🚧 Future Enhancements
+# Or Linux/Mac
+chmod +x deploy-railway.sh
+./deploy-railway.sh
+```
 
-- [ ] Real-time collaboration for evaluation committees
-- [ ] Integration with actual GST, MCA, and government registries
-- [ ] Advanced NLP for clause similarity detection
-- [ ] Multi-language support (Hindi, regional languages)
-- [ ] Historical analytics and bidder reputation tracking
-- [ ] Email notifications for evaluation milestones
-- [ ] Role-based access control (evaluators, approvers, auditors)
-- [ ] Blockchain-based audit trail
+## 📊 Features Overview
 
----
+### 1. Tender Scraping
+- Automated scraping from Telangana portal
+- Scheduled updates every 6 hours
+- Manual trigger available
 
-## 📜 License
+### 2. AI Chat
+- Ask questions about tenders
+- RAG-based responses using Gemini
+- Context-aware answers
 
-This project is built for educational and demonstration purposes for the Agentathon hackathon.
+### 3. Bid Management
+- Submit and track bids
+- Automated compliance checking
+- Risk assessment scoring
 
----
+### 4. Dashboard
+- Real-time statistics
+- Tender analytics
+- Activity logs
 
-## 👥 Credits
+## 🔒 Security
 
-- **Google Gemini 3** - AI extraction and reasoning
-- **FastAPI** - High-performance Python API framework
-- **React + Vite** - Modern frontend development
-- **Tailwind CSS** - Utility-first CSS framework
+- Environment variables for secrets
+- CORS protection
+- Input validation
+- SQL injection prevention
+- Rate limiting (recommended for production)
 
----
+## 📈 Scaling
+
+For production use:
+- Enable database connection pooling
+- Add Redis for caching
+- Use CDN for static assets
+- Setup monitoring (Sentry, Datadog)
+- Configure auto-scaling
+
+See [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) for details.
+
+## 🐛 Troubleshooting
+
+**Backend won't start:**
+- Check `.env` file exists with GEMINI_API_KEY
+- Verify PostgreSQL is running
+- Check port 8000 is available
+
+**Frontend can't reach backend:**
+- Verify backend is running
+- Check CORS settings
+- Update API_URL in frontend
+
+**Database errors:**
+- Run `python create_database.py`
+- Check DATABASE_URL format
+- Verify PostgreSQL credentials
+
+See troubleshooting guides in deployment docs.
+
+## 📝 Environment Variables
+
+**Backend (.env):**
+```env
+DATABASE_URL=postgresql://user:password@localhost:5432/procureai
+GEMINI_API_KEY=your_gemini_api_key
+SECRET_KEY=your-secret-key
+DEBUG=True
+CORS_ORIGINS=http://localhost:5173
+QDRANT_HOST=localhost
+QDRANT_PORT=6333
+```
+
+**Frontend (.env):**
+```env
+VITE_API_URL=http://localhost:8000
+```
 
 ## 🤝 Contributing
 
-This is a hackathon project. For questions or suggestions, please open an issue.
+1. Fork the repository
+2. Create feature branch
+3. Commit changes
+4. Push to branch
+5. Create Pull Request
+
+## 📄 License
+
+This project is for educational/demo purposes.
+
+## 🆘 Support
+
+- Check documentation in `/docs`
+- Review deployment guides
+- Check API docs at `/api/docs`
+- Create an issue for bugs
+
+## 🎯 Quick Links
+
+- [Deploy Now](DEPLOY_NOW.md) - Choose deployment option
+- [Railway Guide](DEPLOY_RAILWAY.md) - Fastest deployment
+- [Render Guide](DEPLOY_RENDER.md) - Free deployment
+- [Local Setup](QUICK_START.md) - Development setup
+- [Full Guide](DEPLOYMENT_GUIDE.md) - All options
 
 ---
 
-## 📞 Support
+Made with ❤️ for Agentathon 2024
 
-For technical issues or questions:
-- Check the [API Documentation](http://localhost:8000/api/docs) when running locally
-- Review the implementation plan in `IMPLEMENTATION_PLAN.md`
-- Check console logs for detailed error messages
-
----
-
-**Built with ❤️ for transparent and fraud-free government procurement**
+**Ready to deploy?** Start with [DEPLOY_NOW.md](DEPLOY_NOW.md)
